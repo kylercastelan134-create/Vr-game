@@ -1,0 +1,173 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Gecko VR 1.0</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+
+  <script>
+    AFRAME.registerComponent('gorilla-movement', {
+      schema: {
+        hand: {default: 'left'}
+      },
+
+      init: function () {
+        this.previous = new THREE.Vector3();
+        this.current = new THREE.Vector3();
+        this.delta = new THREE.Vector3();
+        this.sphere = new THREE.Sphere();
+        this.box = new THREE.Box3();
+        this.ready = false;
+      },
+
+      tick: function () {
+        const hand = this.el.object3D;
+        const player = document.querySelector('#player').object3D;
+
+        hand.getWorldPosition(this.current);
+
+        if (!this.ready) {
+          this.previous.copy(this.current);
+          this.ready = true;
+          return;
+        }
+
+        this.delta.subVectors(this.current, this.previous);
+
+        const obstacles = document.querySelectorAll('.climbable');
+        let touching = false;
+
+        this.sphere.center.copy(this.current);
+        this.sphere.radius = 0.13;
+
+        obstacles.forEach((object) => {
+          object.object3D.updateWorldMatrix(true, false);
+          this.box.setFromObject(object.object3D);
+
+          if (this.sphere.intersectsBox(this.box)) {
+            touching = true;
+          }
+        });
+
+        // Ground collision
+        if (this.current.y < 0.15 && this.delta.y < 0) {
+          touching = true;
+        }
+
+        // Push player opposite to hand movement
+        if (touching) {
+          player.position.addScaledVector(this.delta, -1.15);
+        }
+
+        this.previous.copy(this.current);
+      }
+    });
+  </script>
+</head>
+
+<body>
+
+<a-scene webxr="optionalFeatures: local-floor">
+
+  <!-- SKY -->
+  <a-sky color="#87CEEB"></a-sky>
+
+  <!-- GIANT GRASS BASEPLATE -->
+  <a-plane
+    position="0 0 0"
+    rotation="-90 0 0"
+    width="200"
+    height="200"
+    color="#278C32">
+  </a-plane>
+
+  <!-- OBSTACLES -->
+
+  <!-- Large platform -->
+  <a-box class="climbable"
+    position="0 1 -5"
+    width="5"
+    height="2"
+    depth="5"
+    color="#777777">
+  </a-box>
+
+  <!-- Small platform -->
+  <a-box class="climbable"
+    position="5 0.6 -3"
+    width="3"
+    height="1.2"
+    depth="3"
+    color="#A16A35">
+  </a-box>
+
+  <!-- Tall tower -->
+  <a-box class="climbable"
+    position="-6 3 -7"
+    width="3"
+    height="6"
+    depth="3"
+    color="#777777">
+  </a-box>
+
+  <!-- Climbing steps -->
+  <a-box class="climbable"
+    position="8 0.5 -8"
+    width="3"
+    height="1"
+    depth="3"
+    color="#A16A35">
+  </a-box>
+
+  <a-box class="climbable"
+    position="8 1.5 -12"
+    width="3"
+    height="3"
+    depth="3"
+    color="#A16A35">
+  </a-box>
+
+  <a-box class="climbable"
+    position="8 2.5 -16"
+    width="3"
+    height="5"
+    depth="3"
+    color="#A16A35">
+  </a-box>
+
+  <!-- PLAYER -->
+  <a-entity id="player" position="0 0 0">
+
+    <a-camera position="0 1.6 0"></a-camera>
+
+    <!-- LEFT BALL HAND -->
+    <a-entity
+      laser-controls="hand: left"
+      gorilla-movement="hand: left">
+
+      <a-sphere
+        radius="0.13"
+        color="red">
+      </a-sphere>
+
+    </a-entity>
+
+    <!-- RIGHT BALL HAND -->
+    <a-entity
+      laser-controls="hand: right"
+      gorilla-movement="hand: right">
+
+      <a-sphere
+        radius="0.13"
+        color="red">
+      </a-sphere>
+
+    </a-entity>
+
+  </a-entity>
+
+</a-scene>
+
+</body>
+</html>
